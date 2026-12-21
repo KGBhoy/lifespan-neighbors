@@ -27,6 +27,7 @@ form{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:22px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
 input[type=date],input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
 input[type=number]{width:7em}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--teal)}
 .note{font-size:13px;color:var(--mut)}
@@ -82,10 +83,11 @@ footer .note{max-width:80ch}
 <body>
 <header class="band"><div class="wrap">
   <h1>Lifespan neighbors</h1>
-  <p class="lede">Where your age sits among the lives of about 3,400 well-known people, who your nearest neighbors are, and who only got started after the age you are now.</p>
+  <p class="lede">Where your age sits among the lives of thousands of well-known people, who your nearest neighbors are, and who only got started after the age you are now.</p>
   <form id="f">
     <label for="birth">Your birth date<input type="date" id="birth" value="1977-03-14" required></label>
     <label for="horizon">Planning horizon (age)<input type="number" id="horizon" value="90" min="1" max="120" step="1"></label>
+    <label for="field">Field<select id="field"><option value="">All fields</option></select></label>
     <p class="note" id="sample">Example date shown. Enter yours; it stays in this browser.</p>
   </form>
   <div class="hero">
@@ -100,8 +102,8 @@ footer .note{max-width:80ch}
 
 <section class="band alt"><div class="wrap">
   <h2 id="nbTitle">Your lifespan neighbors</h2>
-  <p class="lede">Among the people whose lives ended closest to the age you are today, the most widely known on each side, measured in days.</p>
-  <label class="chk" for="sens"><input type="checkbox" id="sens"> Include people who died by suicide, homicide or execution</label>
+  <p class="lede">Of the people whose lives ended closest to the age you are today, the most read on English Wikipedia on each side, measured in days.</p>
+  <label class="chk" for="sens"><input type="checkbox" id="sens"> Include violent deaths, suicides, and people known for atrocities or violent crime</label>
   <div class="cols">
     <div><h3><span class="dot" style="background:var(--past)"></span>Died a little younger</h3><ol id="younger"></ol></div>
     <div><h3><span class="dot" style="background:var(--teal)"></span>Lived a little longer</h3><ol id="older"></ol></div>
@@ -115,63 +117,15 @@ footer .note{max-width:80ch}
 </div></section>
 
 <footer class="band alt"><div class="wrap">
-  <p class="note">Lifespans: Wikidata, people born 1800 or later with articles in 55+ Wikipedia languages, retrieved December 2026. Some birth dates are disputed or approximate. Manner of death comes from Wikidata and is incomplete, so the filter above can miss people. Late starters are a hand-picked list; ages are approximate (event year minus birth year). Day counts use calendar days in your browser's time zone. Prototype.</p>
+  <p class="note">Lifespans: Wikidata (people born 1800 or later), ranked by English Wikipedia page views over 60 days, retrieved December 2026. Fields come from Wikidata occupations. Some birth dates are disputed or approximate. Manner of death, criminal convictions and Nazi Party or SS membership come from Wikidata and are incomplete, so the filter above can miss people. Late starters are a hand-picked list, each linked to its Wikipedia article; ages are approximate (event year minus birth year). Day counts use calendar days in your browser's time zone. Prototype.</p>
 </div></footer>
 
 <script>
 {
-const BLOOM=[
- ["Toni Morrison",1931,1970,"published her first novel, The Bluest Eye","writing"],
- ["Stan Lee",1922,1961,"co-created the Fantastic Four, launching Marvel's heroes","comics"],
- ["Mother Teresa",1910,1950,"founded the Missionaries of Charity","service"],
- ["Vera Wang",1949,1990,"opened her first bridal boutique","fashion"],
- ["Dara Torres",1967,2008,"won three Olympic silver medals in swimming","sport"],
- ["Martha Stewart",1941,1982,"published her first book, Entertaining","business"],
- ["Alan Rickman",1946,1988,"made his film debut as Hans Gruber in Die Hard","film"],
- ["Steve Carell",1962,2005,"broke through with The 40-Year-Old Virgin","film"],
- ["Sam Walton",1918,1962,"opened the first Walmart","business"],
- ["Henry Ford",1863,1908,"launched the Model T","business"],
- ["George Foreman",1949,1994,"regained the heavyweight boxing title","sport"],
- ["J. R. R. Tolkien",1892,1937,"published The Hobbit","writing"],
- ["Samuel L. Jackson",1948,1994,"broke through in Pulp Fiction","film"],
- ["Rodney Dangerfield",1921,1967,"broke through on The Ed Sullivan Show","comedy"],
- ["Susan Boyle",1961,2009,"became famous on Britain's Got Talent","music"],
- ["Momofuku Ando",1910,1958,"invented instant noodles","business"],
- ["Julia Child",1912,1961,"published Mastering the Art of French Cooking","food"],
- ["Jane Lynch",1960,2009,"broke through as Sue Sylvester in Glee","TV"],
- ["Charles Darwin",1809,1859,"published On the Origin of Species","science"],
- ["Bram Stoker",1847,1897,"published Dracula","writing"],
- ["Morgan Freeman",1937,1987,"earned his first Oscar nomination, for Street Smart","film"],
- ["Charles Bukowski",1920,1971,"published his first novel, Post Office","writing"],
- ["Raymond Chandler",1888,1939,"published his first novel, The Big Sleep","writing"],
- ["Ray Kroc",1902,1955,"opened his first McDonald's franchise","business"],
- ["Bryan Cranston",1956,2008,"began Breaking Bad","TV"],
- ["Richard Adams",1920,1972,"published Watership Down","writing"],
- ["Arianna Huffington",1950,2005,"co-founded The Huffington Post","business"],
- ["John Pemberton",1831,1886,"created Coca-Cola","business"],
- ["Chesley Sullenberger",1951,2009,"landed US Airways Flight 1549 on the Hudson","aviation"],
- ["Anna Sewell",1820,1877,"published Black Beauty, her only novel","writing"],
- ["Daniel Defoe",1660,1719,"published Robinson Crusoe","writing"],
- ["Clara Barton",1821,1881,"founded the American Red Cross","service"],
- ["Judi Dench",1934,1995,"first played M in GoldenEye","film"],
- ["Penelope Fitzgerald",1916,1977,"published her first novel","writing"],
- ["Oscar Swahn",1847,1908,"won his first Olympic gold medal, in shooting","sport"],
- ["Harland Sanders",1890,1952,"sold the first Kentucky Fried Chicken franchise","business"],
- ["Laura Ingalls Wilder",1867,1932,"published Little House in the Big Woods","writing"],
- ["Frank McCourt",1930,1996,"published Angela's Ashes","writing"],
- ["Frank Lloyd Wright",1867,1935,"designed Fallingwater","architecture"],
- ["Noah Webster",1758,1828,"published his American Dictionary","writing"],
- ["Mary Wesley",1912,1983,"published her first adult novel, Jumping the Queue","writing"],
- ["Mary Delany",1700,1772,"began her celebrated botanical paper collages","art"],
- ["Peter Mark Roget",1779,1852,"published Roget's Thesaurus","writing"],
- ["Nelson Mandela",1918,1994,"became president of South Africa","public life"],
- ["John Glenn",1921,1998,"returned to space aboard the shuttle Discovery","space"],
- ["Henri Matisse",1869,1947,"published Jazz, his book of paper cut-outs","art"],
- ["Grandma Moses",1860,1938,"began painting in earnest","art"],
- ["Giuseppe Verdi",1813,1893,"premiered his comic opera Falstaff","music"],
- ["Fauja Singh",1911,2000,"ran his first marathon","sport"],
- ["Harry Bernstein",1910,2007,"published his first book, the memoir The Invisible Wall","writing"]
-].map(([n,b,y,w,c])=>({n,a:y-b,y,w,c}));
+const FIELDS=[["writing","Writing"],["music","Music"],["film & TV","Film & TV"],["art","Art & architecture"],["science","Science & philosophy"],["sport","Sport"],["business","Business"],["politics","Politics & activism"],["religion","Religion"],["military","Military"],["exploration","Exploration"]];
+let BLOOM=[];
+// Minimal CSV parser: quoted fields, doubled quotes, no newlines inside fields.
+const parseCSV=t=>{const rows=t.trim().split(/\r?\n/).map(l=>{const out=[];let f="",q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}else if(c==='"')q=true;else if(c===","){out.push(f);f=""}else f+=c}out.push(f);return out});const h=rows.shift();return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])))};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -186,6 +140,8 @@ function ageParts(b,t){let y=t.y-b.y;if(t.m<b.m||(t.m===b.m&&t.d<b.d))y--;return
 let people=[];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const saved=store.get("ln.birth");if(saved){$("birth").value=saved;$("sample").textContent="Saved in this browser only."}
+$("field").innerHTML+=FIELDS.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+const sf=store.get("ln.field");if(sf&&FIELDS.some(f=>f[0]===sf))$("field").value=sf;
 const sh=store.get("ln.horizon");if(sh)$("horizon").value=sh;
 $("sens").checked=store.get("ln.sens")==="1";
 
@@ -205,45 +161,59 @@ function render(){
    `<div class="stat"><strong>${left?(100/left).toFixed(4)+"%":"N/A"}</strong><span>today's share of the days left</span></div>`
   ].join("");
   if(!people.length)return;
+  const fv=$("field").value,fl=fv?FIELDS.find(f=>f[0]===fv)[1].replace(/^\w/,c=>c.toLowerCase()).replace(/\btv\b/i,"TV"):"";
+  const all=fv?people.filter(p=>p.f===fv):people;
   // Histogram of age at death, 0..100+ by year.
-  const bins=new Array(101).fill(0);for(const p of people)bins[Math.min(100,Math.floor(p.days/365.2425))]++;
+  const bins=new Array(101).fill(0);for(const p of all)bins[Math.min(100,Math.floor(p.days/365.2425))]++;
   const mx=Math.max(...bins),myBin=Math.min(100,ag.y);
-  const younger=people.filter(p=>p.days<lived).length;
+  const younger=all.filter(p=>p.days<lived).length;
   $("hist").innerHTML=bins.map((c,i)=>`<i class="${i===myBin?"me":i>myBin?"f":""}" style="height:${(c/mx*100).toFixed(1)}%" title="${c} died at ${i}${i===100?"+":""}"></i>`).join("")
    +`<div class="you ${myBin>70?"r":""}" style="left:${(Math.min(lived/365.2425,101)/101*100).toFixed(2)}%"><b>You, ${ag.y}</b></div>`;
-  $("histcap").innerHTML=`Age at death of ${fmt(people.length)} well-known people. You have already outlived <strong>${fmt(younger)}</strong> of them (${(younger/people.length*100).toFixed(0)}%).`;
+  $("histcap").innerHTML=all.length?`Age at death of the ${fmt(all.length)} most-read ${fv?"people in "+esc(fl):"people"} on English Wikipedia. You have already outlived <strong>${fmt(younger)}</strong> of them (${(younger/all.length*100).toFixed(0)}%).`:"No one in this field yet.";
   // Neighbors.
-  const incl=$("sens").checked,pool=people.filter(p=>incl||!p.v);
+  const incl=$("sens").checked,pool=all.filter(p=>incl||!(p.v||p.k));
   let i=pool.findIndex(p=>p.days>=lived);if(i<0)i=pool.length;
-  const pick=a=>a.sort((x,y)=>y.s-x.s).slice(0,6).sort((x,y)=>Math.abs(x.days-lived)-Math.abs(y.days-lived));
+  const pick=a=>a.sort((x,y)=>y.p-x.p).slice(0,6).sort((x,y)=>Math.abs(x.days-lived)-Math.abs(y.days-lived));
   const yo=pick(pool.slice(Math.max(0,i-40),i)),ol=pick(pool.slice(i,i+40));
   const card=(p,side)=>{const diff=Math.abs(p.days-lived),a=ageParts(parse(p.b),parse(p.x));
-    const tag=p.v?`<span class="tag">${esc(p.v)}</span>`:"";
+    const tag=p.v||p.k?`<span class="tag">${esc(p.v||"notorious")}</span>`:"";
     const rel=side<0?`${fmt(diff)} days fewer than you`:diff===0?"exactly your age today":`${fmt(diff)} days more than you`;
-    return `<li class="pp"><span class="nm"><a href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${esc(p.q)}">${esc(p.n)}</a>${tag}</span><span class="ds">${esc((p.d||"").replace(/\s*\(\s*\d{3,4}\s*-\s*\d{3,4}\s*\)\s*$/,""))} · ${esc(p.b.slice(0,4))}–${esc(p.x.slice(0,4))}</span><span class="ag"><strong>${a.y} yrs, ${a.d} d</strong><span>${rel}</span></span></li>`};
+    return `<li class="pp"><span class="nm"><a href="https://en.wikipedia.org/wiki/${esc(encodeURIComponent(p.w.replace(/ /g,"_")))}">${esc(p.n)}</a>${tag}</span><span class="ds">${esc((p.d||"").replace(/\s*\(\s*\d{3,4}\s*-\s*\d{3,4}\s*\)\s*$/,""))} · ${esc(p.b.slice(0,4))}–${esc(p.x.slice(0,4))}</span><span class="ag"><strong>${a.y} yrs, ${a.d} d</strong><span>${rel}</span></span></li>`};
   $("younger").innerHTML=yo.length?yo.map(p=>card(p,-1)).join(""):'<li class="empty">No one in the list died younger than you are now.</li>';
   $("older").innerHTML=ol.length?ol.map(p=>card(p,1)).join(""):'<li class="empty">You have outlived everyone in the list.</li>';
   $("nbTitle").textContent=`Your lifespan neighbors at ${ag.y}`;
   // Late starters at or after your age, plus a few just before for context.
-  const ahead=BLOOM.filter(x=>x.a>=ag.y).sort((a,b)=>a.a-b.a);
+  const ahead=BLOOM.filter(x=>x.a>=ag.y&&(!fv||x.f===fv)).sort((a,b)=>a.a-b.a);
   const k=Math.min(12,ahead.length),show=k<2?ahead:Array.from({length:k},(_,j)=>ahead[Math.round(j*(ahead.length-1)/(k-1))]);
   const top=Math.max(100,...ahead.map(x=>x.a));
-  $("lbTitle").textContent=ahead.length?`${ahead.length} people on this list got going at ${ag.y} or later`:"You've outlasted everyone on this list";
+  const who=n=>`${n} ${n===1?"person":"people"}${fv?" in "+fl:""}`;
+  $("lbTitle").textContent=ahead.length?`${who(ahead.length)} on this list got going at ${ag.y} or later`:BLOOM.length?`No one${fv?" in "+fl:""} on this list started at ${ag.y} or later`:"Loading late starters…";
   const scale=a=>Math.min(100,a/top*100);
-  $("bloom").innerHTML=show.length?show.map(x=>`<div class="row"><div class="who">${esc(x.n)}<span>${esc(x.w)}, ${x.y}</span></div><div class="track" role="img" aria-label="${esc(x.n)}: about age ${x.a}, ${x.a-ag.y} years after your age"><div class="past" style="width:${scale(ag.y)}%"></div><div class="bar" style="left:${scale(ag.y)}%;width:${scale(x.a)-scale(ag.y)}%"></div><span class="lab" style="left:calc(${scale(x.a)}% + 8px)">${x.a}${x.a>ag.y?` <em>+${x.a-ag.y} yrs</em>`:" <em>your age</em>"}</span></div></div>`).join("")
+  $("bloom").innerHTML=show.length?show.map(x=>`<div class="row"><div class="who">${x.src?`<a href="${esc(x.src)}">${esc(x.n)}</a>`:esc(x.n)}<span>${esc(x.w)}, ${x.y}</span></div><div class="track" role="img" aria-label="${esc(x.n)}: about age ${x.a}, ${x.a-ag.y} years after your age"><div class="past" style="width:${scale(ag.y)}%"></div><div class="bar" style="left:${scale(ag.y)}%;width:${scale(x.a)-scale(ag.y)}%"></div><span class="lab" style="left:calc(${scale(x.a)}% + 8px)">${x.a}${x.a>ag.y?` <em>+${x.a-ag.y} yrs</em>`:" <em>your age</em>"}</span></div></div>`).join("")
    +(ahead.length>show.length?`<p class="note">A spread of ${show.length} of the ${ahead.length}, from your age up to ${ahead[ahead.length-1].a}.</p>`:"")
-   :'<p class="empty">Everyone on this list started younger than you are now. Time to be the example.</p>';
+   :`<p class="empty">${BLOOM.length?(fv?"Try another field, or all fields.":"Everyone on this list started younger than you are now. Time to be the example."):""}</p>`;
 }
 
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("birth").addEventListener("input",()=>{store.set("ln.birth",$("birth").value);$("sample").textContent="Saved in this browser only.";render()});
 $("horizon").addEventListener("input",()=>{store.set("ln.horizon",$("horizon").value);render()});
+$("field").addEventListener("change",()=>{store.set("ln.field",$("field").value);render()});
 $("sens").addEventListener("change",()=>{store.set("ln.sens",$("sens").checked?"1":"0");render()});
 render();
-fetch("people.json").then(r=>r.json()).then(d=>{
-  people=d.map(p=>{const b=parse(p.b),x=parse(p.x);return b&&x?{...p,days:dn(x)-dn(b)}:null}).filter(p=>p&&p.days>0).sort((a,b)=>a.days-b.days);
+fetch("late_starters.csv").then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+  BLOOM=parseCSV(t).map(r=>({n:r.name,a:+r.event_year-+r.birth_year,y:+r.event_year,w:r.what,f:r.field,src:/^https:\/\//.test(r.source_url)?r.source_url:"",ok:r.check==="ok"})).filter(x=>x.n&&x.a>0&&x.ok);
   render();
-}).catch(()=>{$("histcap").textContent="Couldn't load the people list."});
+}).catch(()=>{$("bloom").innerHTML='<p class="empty">Couldn\'t load the late starters.</p>'});
+(async()=>{
+  try{
+    const res=await fetch("people.json");if(!res.ok)throw 0;
+    const rd=res.body.getReader(),parts=[];let got=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("histcap").textContent=`Loading people… ${(got/1e6).toFixed(1)} MB`}
+    const d=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    people=d.map(p=>{const b=parse(p.b),x=parse(p.x);return b&&x?{...p,days:dn(x)-dn(b)}:null}).filter(p=>p&&p.days>0).sort((a,b)=>a.days-b.days);
+    render();
+  }catch(e){$("histcap").textContent="Couldn't load the people list."}
+})();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
