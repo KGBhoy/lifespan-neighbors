@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifespan neighbors</title>
+<meta name="claude:search" content="An interactive life-progress page: enter a birth date and a planning horizon to see days lived, days and weekends left, and where that age sits among the lifespans of about 3,400 well-known people from Wikidata. It lists the famous people who died just younger or lived a little longer than you are now, and people who began what made them famous at an older age. Clean white layout with a teal and orange histogram, similar to a life calendar or memento mori tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1b1c);--ink:light-dark(#173536,#e6efee);--mut:light-dark(#526566,#9fb3b2);
+--teal:light-dark(#168c89,#3cc2bd);--past:light-dark(#cbd9df,#33474b);--org:#e49b56;--line:light-dark(#e3e9e9,#22393b);--panel:light-dark(#f2f6f5,#152627)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800}
+p{margin:0}
+.lede{color:var(--mut);max-width:62ch}
+a{color:inherit;text-decoration-color:var(--teal);text-underline-offset:3px}
+a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+form{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:22px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+input[type=date],input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input[type=number]{width:7em}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--teal)}
+.note{font-size:13px;color:var(--mut)}
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end;margin-top:28px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hist{position:relative;height:clamp(220px,32vw,340px);display:flex;align-items:flex-end;gap:1px;border-bottom:2px solid var(--ink)}
+.hist i{flex:1;background:var(--past);border-radius:2px 2px 0 0;display:block}
+.hist i.f{background:var(--teal)}
+.hist i.me{background:var(--org)}
+.you{position:absolute;bottom:0;top:0;width:0;border-left:2px dashed var(--org)}
+.you b{position:absolute;top:0;left:6px;white-space:nowrap;font-size:14px;background:var(--bg);padding:0 4px;color:var(--ink)}
+.you.r b{left:auto;right:6px}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.stat strong{display:block;font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mut)}
+.stat.big{grid-column:1/-1}
+.stat.big strong{font-size:clamp(34px,5vw,52px);color:var(--teal)}
+.prog{height:12px;border-radius:6px;background:var(--panel);overflow:hidden;margin-top:6px}
+.prog div{height:100%;background:var(--teal)}
+.alt{background:var(--panel)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px);margin-top:22px}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+h3 .dot{width:12px;height:12px;border-radius:50%;flex:none}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pp{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}
+.pp .nm{font-weight:700}
+.pp .ds{font-size:14px;color:var(--mut);grid-column:1}
+.pp .ag{grid-row:1/3;grid-column:2;text-align:right;font-variant-numeric:tabular-nums}
+.pp .ag strong{display:block;font-size:20px;line-height:1.1}
+.pp .ag span{font-size:13px;color:var(--mut);white-space:nowrap}
+.tag{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;white-space:nowrap}
+.bl{display:grid;gap:8px;margin-top:22px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 16px;align-items:center}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+.row .who{font-weight:700;line-height:1.25}
+.row .who span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.track{position:relative;height:30px;background:var(--panel);border-radius:6px}
+.track{overflow:visible}
+.track .past{position:absolute;left:0;top:0;bottom:0;background:var(--past);border-radius:6px 0 0 6px}
+.track .bar{position:absolute;top:0;bottom:0;min-width:4px;background:var(--teal);border-radius:0 6px 6px 0}
+.track .lab{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:15px;white-space:nowrap}
+.track .lab em{font-style:normal;font-weight:500;color:var(--mut);font-size:14px}
+.row .track{margin-right:7.5em}
+.now{display:inline-block;background:var(--org);color:#1c1206;font-weight:700;border-radius:999px;padding:2px 10px;font-size:14px}
+.empty{color:var(--mut);padding:12px 0}
+footer .note{max-width:80ch}
+@media(prefers-reduced-motion:no-preference){.hist i,.track .bar{transition:height .3s,width .3s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Lifespan neighbors</h1>
+  <p class="lede">Where your age sits among the lives of about 3,400 well-known people, who your nearest neighbors are, and who only got started after the age you are now.</p>
+  <form id="f">
+    <label for="birth">Your birth date<input type="date" id="birth" value="1977-03-14" required></label>
+    <label for="horizon">Planning horizon (age)<input type="number" id="horizon" value="90" min="1" max="120" step="1"></label>
+    <p class="note" id="sample">Example date shown. Enter yours; it stays in this browser.</p>
+  </form>
+  <div class="hero">
+    <div>
+      <div class="hist" id="hist" aria-label="Histogram of age at death of well-known people, with your age marked"></div>
+      <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
+      <p class="cap" id="histcap">Loading people…</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</div></header>
+
+<section class="band alt"><div class="wrap">
+  <h2 id="nbTitle">Your lifespan neighbors</h2>
+  <p class="lede">Among the people whose lives ended closest to the age you are today, the most widely known on each side, measured in days.</p>
+  <label class="chk" for="sens"><input type="checkbox" id="sens"> Include people who died by suicide, homicide or execution</label>
+  <div class="cols">
+    <div><h3><span class="dot" style="background:var(--past)"></span>Died a little younger</h3><ol id="younger"></ol></div>
+    <div><h3><span class="dot" style="background:var(--teal)"></span>Lived a little longer</h3><ol id="older"></ol></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="lbTitle">Still plenty of time to start</h2>
+  <p class="lede">People who began, or first broke through with, the thing they are known for at your age or later. Gray is the life you've already had; teal is how much further they were when it happened.</p>
+  <div class="bl" id="bloom"></div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">
+  <p class="note">Lifespans: Wikidata, people born 1800 or later with articles in 55+ Wikipedia languages, retrieved December 2026. Some birth dates are disputed or approximate. Manner of death comes from Wikidata and is incomplete, so the filter above can miss people. Late starters are a hand-picked list; ages are approximate (event year minus birth year). Day counts use calendar days in your browser's time zone. Prototype.</p>
+</div></footer>
+
+<script>
+{
+const BLOOM=[
+ ["Toni Morrison",1931,1970,"published her first novel, The Bluest Eye","writing"],
+ ["Stan Lee",1922,1961,"co-created the Fantastic Four, launching Marvel's heroes","comics"],
+ ["Mother Teresa",1910,1950,"founded the Missionaries of Charity","service"],
+ ["Vera Wang",1949,1990,"opened her first bridal boutique","fashion"],
+ ["Dara Torres",1967,2008,"won three Olympic silver medals in swimming","sport"],
+ ["Martha Stewart",1941,1982,"published her first book, Entertaining","business"],
+ ["Alan Rickman",1946,1988,"made his film debut as Hans Gruber in Die Hard","film"],
+ ["Steve Carell",1962,2005,"broke through with The 40-Year-Old Virgin","film"],
+ ["Sam Walton",1918,1962,"opened the first Walmart","business"],
+ ["Henry Ford",1863,1908,"launched the Model T","business"],
+ ["George Foreman",1949,1994,"regained the heavyweight boxing title","sport"],
+ ["J. R. R. Tolkien",1892,1937,"published The Hobbit","writing"],
+ ["Samuel L. Jackson",1948,1994,"broke through in Pulp Fiction","film"],
+ ["Rodney Dangerfield",1921,1967,"broke through on The Ed Sullivan Show","comedy"],
+ ["Susan Boyle",1961,2009,"became famous on Britain's Got Talent","music"],
+ ["Momofuku Ando",1910,1958,"invented instant noodles","business"],
+ ["Julia Child",1912,1961,"published Mastering the Art of French Cooking","food"],
+ ["Jane Lynch",1960,2009,"broke through as Sue Sylvester in Glee","TV"],
+ ["Charles Darwin",1809,1859,"published On the Origin of Species","science"],
+ ["Bram Stoker",1847,1897,"published Dracula","writing"],
+ ["Morgan Freeman",1937,1987,"earned his first Oscar nomination, for Street Smart","film"],
+ ["Charles Bukowski",1920,1971,"published his first novel, Post Office","writing"],
+ ["Raymond Chandler",1888,1939,"published his first novel, The Big Sleep","writing"],
+ ["Ray Kroc",1902,1955,"opened his first McDonald's franchise","business"],
+ ["Bryan Cranston",1956,2008,"began Breaking Bad","TV"],
+ ["Richard Adams",1920,1972,"published Watership Down","writing"],
+ ["Arianna Huffington",1950,2005,"co-founded The Huffington Post","business"],
+ ["John Pemberton",1831,1886,"created Coca-Cola","business"],
+ ["Chesley Sullenberger",1951,2009,"landed US Airways Flight 1549 on the Hudson","aviation"],
+ ["Anna Sewell",1820,1877,"published Black Beauty, her only novel","writing"],
+ ["Daniel Defoe",1660,1719,"published Robinson Crusoe","writing"],
+ ["Clara Barton",1821,1881,"founded the American Red Cross","service"],
+ ["Judi Dench",1934,1995,"first played M in GoldenEye","film"],
+ ["Penelope Fitzgerald",1916,1977,"published her first novel","writing"],
+ ["Oscar Swahn",1847,1908,"won his first Olympic gold medal, in shooting","sport"],
+ ["Harland Sanders",1890,1952,"sold the first Kentucky Fried Chicken franchise","business"],
+ ["Laura Ingalls Wilder",1867,1932,"published Little House in the Big Woods","writing"],
+ ["Frank McCourt",1930,1996,"published Angela's Ashes","writing"],
+ ["Frank Lloyd Wright",1867,1935,"designed Fallingwater","architecture"],
+ ["Noah Webster",1758,1828,"published his American Dictionary","writing"],
+ ["Mary Wesley",1912,1983,"published her first adult novel, Jumping the Queue","writing"],
+ ["Mary Delany",1700,1772,"began her celebrated botanical paper collages","art"],
+ ["Peter Mark Roget",1779,1852,"published Roget's Thesaurus","writing"],
+ ["Nelson Mandela",1918,1994,"became president of South Africa","public life"],
+ ["John Glenn",1921,1998,"returned to space aboard the shuttle Discovery","space"],
+ ["Henri Matisse",1869,1947,"published Jazz, his book of paper cut-outs","art"],
+ ["Grandma Moses",1860,1938,"began painting in earnest","art"],
+ ["Giuseppe Verdi",1813,1893,"premiered his comic opera Falstaff","music"],
+ ["Fauja Singh",1911,2000,"ran his first marathon","sport"],
+ ["Harry Bernstein",1910,2007,"published his first book, the memoir The Invisible Wall","writing"]
+].map(([n,b,y,w,c])=>({n,a:y-b,y,w,c}));
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-US");
+const dayNum=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/864e5);
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?{y:+m[1],m:+m[2],d:+m[3]}:null};
+const today=()=>{const t=new Date();return{y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate()}};
+const dn=o=>dayNum(o.y,o.m,o.d);
+const addYears=(o,n)=>{const y=o.y+n,last=new Date(Date.UTC(y,o.m,0)).getUTCDate();return{y,m:o.m,d:Math.min(o.d,last)}};
+function ageParts(b,t){let y=t.y-b.y;if(t.m<b.m||(t.m===b.m&&t.d<b.d))y--;return{y,d:dn(t)-dn(addYears(b,y))}}
+
+let people=[];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const saved=store.get("ln.birth");if(saved){$("birth").value=saved;$("sample").textContent="Saved in this browser only."}
+const sh=store.get("ln.horizon");if(sh)$("horizon").value=sh;
+$("sens").checked=store.get("ln.sens")==="1";
+
+function render(){
+  const b=parse($("birth").value),t=today();
+  if(!b||dn(b)>dn(t)){$("stats").innerHTML='<p class="empty">Enter a birth date that is not in the future.</p>';return}
+  const H=Math.max(1,Math.min(120,parseInt($("horizon").value,10)||90));
+  const lived=dn(t)-dn(b),end=dn(addYears(b,H)),left=Math.max(0,end-dn(t)),total=end-dn(b);
+  const ag=ageParts(b,t);
+  let wk=0;{const wd=new Date(Date.UTC(t.y,t.m-1,t.d)).getUTCDay();const first=dn(t)+((6-wd+7)%7);wk=Math.max(0,Math.floor((end-first+6)/7))}
+  const pct=Math.min(100,lived/total*100);
+  $("stats").innerHTML=[
+   `<div class="stat big"><strong>${ag.y} yrs, ${ag.d} days</strong><span>your age today</span><div class="prog" aria-hidden="true"><div style="width:${pct.toFixed(2)}%"></div></div><span>${pct.toFixed(1)}% of the way to ${H}</span></div>`,
+   `<div class="stat"><strong>${fmt(lived)}</strong><span>days lived</span></div>`,
+   `<div class="stat"><strong>${fmt(left)}</strong><span>days to ${H}</span></div>`,
+   `<div class="stat"><strong>${fmt(wk)}</strong><span>weekends to ${H}</span></div>`,
+   `<div class="stat"><strong>${left?(100/left).toFixed(4)+"%":"N/A"}</strong><span>today's share of the days left</span></div>`
+  ].join("");
+  if(!people.length)return;
+  // Histogram of age at death, 0..100+ by year.
+  const bins=new Array(101).fill(0);for(const p of people)bins[Math.min(100,Math.floor(p.days/365.2425))]++;
+  const mx=Math.max(...bins),myBin=Math.min(100,ag.y);
+  const younger=people.filter(p=>p.days<lived).length;
+  $("hist").innerHTML=bins.map((c,i)=>`<i class="${i===myBin?"me":i>myBin?"f":""}" style="height:${(c/mx*100).toFixed(1)}%" title="${c} died at ${i}${i===100?"+":""}"></i>`).join("")
+   +`<div class="you ${myBin>70?"r":""}" style="left:${(Math.min(lived/365.2425,101)/101*100).toFixed(2)}%"><b>You, ${ag.y}</b></div>`;
+  $("histcap").innerHTML=`Age at death of ${fmt(people.length)} well-known people. You have already outlived <strong>${fmt(younger)}</strong> of them (${(younger/people.length*100).toFixed(0)}%).`;
+  // Neighbors.
+  const incl=$("sens").checked,pool=people.filter(p=>incl||!p.v);
+  let i=pool.findIndex(p=>p.days>=lived);if(i<0)i=pool.length;
+  const pick=a=>a.sort((x,y)=>y.s-x.s).slice(0,6).sort((x,y)=>Math.abs(x.days-lived)-Math.abs(y.days-lived));
+  const yo=pick(pool.slice(Math.max(0,i-40),i)),ol=pick(pool.slice(i,i+40));
+  const card=(p,side)=>{const diff=Math.abs(p.days-lived),a=ageParts(parse(p.b),parse(p.x));
+    const tag=p.v?`<span class="tag">${esc(p.v)}</span>`:"";
+    const rel=side<0?`${fmt(diff)} days fewer than you`:diff===0?"exactly your age today":`${fmt(diff)} days more than you`;
+    return `<li class="pp"><span class="nm"><a href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${esc(p.q)}">${esc(p.n)}</a>${tag}</span><span class="ds">${esc((p.d||"").replace(/\s*\(\s*\d{3,4}\s*-\s*\d{3,4}\s*\)\s*$/,""))} · ${esc(p.b.slice(0,4))}–${esc(p.x.slice(0,4))}</span><span class="ag"><strong>${a.y} yrs, ${a.d} d</strong><span>${rel}</span></span></li>`};
+  $("younger").innerHTML=yo.length?yo.map(p=>card(p,-1)).join(""):'<li class="empty">No one in the list died younger than you are now.</li>';
+  $("older").innerHTML=ol.length?ol.map(p=>card(p,1)).join(""):'<li class="empty">You have outlived everyone in the list.</li>';
+  $("nbTitle").textContent=`Your lifespan neighbors at ${ag.y}`;
+  // Late starters at or after your age, plus a few just before for context.
+  const ahead=BLOOM.filter(x=>x.a>=ag.y).sort((a,b)=>a.a-b.a);
+  const k=Math.min(12,ahead.length),show=k<2?ahead:Array.from({length:k},(_,j)=>ahead[Math.round(j*(ahead.length-1)/(k-1))]);
+  const top=Math.max(100,...ahead.map(x=>x.a));
+  $("lbTitle").textContent=ahead.length?`${ahead.length} people on this list got going at ${ag.y} or later`:"You've outlasted everyone on this list";
+  const scale=a=>Math.min(100,a/top*100);
+  $("bloom").innerHTML=show.length?show.map(x=>`<div class="row"><div class="who">${esc(x.n)}<span>${esc(x.w)}, ${x.y}</span></div><div class="track" role="img" aria-label="${esc(x.n)}: about age ${x.a}, ${x.a-ag.y} years after your age"><div class="past" style="width:${scale(ag.y)}%"></div><div class="bar" style="left:${scale(ag.y)}%;width:${scale(x.a)-scale(ag.y)}%"></div><span class="lab" style="left:calc(${scale(x.a)}% + 8px)">${x.a}${x.a>ag.y?` <em>+${x.a-ag.y} yrs</em>`:" <em>your age</em>"}</span></div></div>`).join("")
+   +(ahead.length>show.length?`<p class="note">A spread of ${show.length} of the ${ahead.length}, from your age up to ${ahead[ahead.length-1].a}.</p>`:"")
+   :'<p class="empty">Everyone on this list started younger than you are now. Time to be the example.</p>';
+}
+
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("birth").addEventListener("input",()=>{store.set("ln.birth",$("birth").value);$("sample").textContent="Saved in this browser only.";render()});
+$("horizon").addEventListener("input",()=>{store.set("ln.horizon",$("horizon").value);render()});
+$("sens").addEventListener("change",()=>{store.set("ln.sens",$("sens").checked?"1":"0");render()});
+render();
+fetch("people.json").then(r=>r.json()).then(d=>{
+  people=d.map(p=>{const b=parse(p.b),x=parse(p.x);return b&&x?{...p,days:dn(x)-dn(b)}:null}).filter(p=>p&&p.days>0).sort((a,b)=>a.days-b.days);
+  render();
+}).catch(()=>{$("histcap").textContent="Couldn't load the people list."});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
