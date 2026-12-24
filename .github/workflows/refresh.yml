@@ -1,5 +1,5 @@
 # Rebuilds the people list each month and commits it to main if it passes the
-# checks. Cloudflare Pages then rebuilds the site from that commit.
+# checks. The "Publish website" workflow then rebuilds the site.
 name: Monthly data refresh
 on:
   workflow_dispatch:

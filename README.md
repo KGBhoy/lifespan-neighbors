@@ -11,9 +11,8 @@ Everything is calculated in the browser, so a visitor's birth date never leaves 
 
 ## Status
 
-A static website, built by one Python script. Not public yet.
+A static website, built by one Python script.
 
-- An earlier prototype is on a private preview page: https://claude.ai/artifact/GUooJqXeinB4Zbn9hDRL5m
 - Started from [life-metrics](https://github.com/KGBhoy/life-metrics), which uses the same calendar-day math.
 
 ## Layout
@@ -30,7 +29,7 @@ A static website, built by one Python script. Not public yet.
 | `pipeline/check_late_starters.py` | Checks each late starter against Wikipedia and Wikidata and fills in sources |
 | `pipeline/suggest_late_starters.py` | Suggests new late starters from Wikidata into `data/late_starter_candidates.csv` |
 | `tests/` | Checks on the data, the links and the built pages |
-| `.github/workflows/` | Tests on every push, and the monthly data refresh |
+| `.github/workflows/` | Tests on every push, publishing, and the monthly data refresh |
 
 The build needs Jinja2 and Pillow. The pipeline uses only the Python standard library.
 
@@ -55,13 +54,11 @@ python pipeline/suggest_late_starters.py   # new candidates to review
 
 To add a late starter, add a row to `data/late_starters.csv` with name, birth year, event year, what they did, and a field from the list in `fetch_people.py`. Then run the check. The site shows only rows whose `check` column is `ok`.
 
-## Put it online (Cloudflare Pages)
+## Put it online (GitHub Pages)
 
-1. In Cloudflare, create a Pages project connected to this repository, with `main` as the production branch.
-2. Build command: `python build.py`. Output directory: `dist`. Cloudflare installs `requirements.txt` itself.
-3. For **production only**, set the variable `SITE_URL` to the site's address, such as `https://example.com`. It turns on canonical links, share images and the sitemap. Builds without it ask search engines not to index them, so previews stay out of search results.
+The "Publish website" workflow tests, builds and publishes the site whenever `main` changes, and after each monthly data refresh. One-time setup, under the repository's **Settings > Pages**: set the source to **GitHub Actions**. On GitHub's free plan the repository must be public.
 
-After that, each commit to `main` rebuilds the site, including the monthly data refresh.
+The site asks search engines not to list it until you add a repository variable (**Settings > Secrets and variables > Actions > Variables**) named `SITE_URL` with its full address, such as `https://example.com`. That also turns on share images and the sitemap. Then run the workflow again.
 
 ## Data and its limits
 
@@ -80,7 +77,7 @@ After that, each commit to `main` rebuilds the site, including the monthly data 
    - Next: review the suggested candidates, read each source, and consider ranking by page views across several languages so the list isn't only English readers' favorites.
 2. **Website** (in progress)
    - Done: static pages built with Python, a page and share image per age, data split by age, tests, and a monthly refresh workflow.
-   - Next: connect Cloudflare Pages, choose a domain, and decide on privacy-friendly analytics.
+   - Next: publish on GitHub Pages, choose a domain, and decide on privacy-friendly analytics.
 3. **Installable app (PWA)**
    - Home-screen install and offline use.
    - A "today" view with the day's milestone, such as "Today you outlived Mozart".

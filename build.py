@@ -6,6 +6,10 @@
 SITE_URL is the address the site will live at. It turns on canonical links, share
 images and the sitemap, which need full addresses. Without it every page asks
 search engines not to index it, so a preview can't end up in search results.
+
+BASE_PATH is the folder the site lives in, such as /lifespan-neighbors on GitHub
+Pages. Only the 404 page needs it: it is shown at any depth, so it can't use
+relative links like the rest.
 """
 import csv
 import json
@@ -100,6 +104,8 @@ def main() -> None:
     site_url = os.environ.get("SITE_URL", "").strip().rstrip("/")
     if site_url and not site_url.startswith("https://"):
         raise SystemExit("SITE_URL must start with https://")
+    base_path = "/" + os.environ.get("BASE_PATH", "").strip().strip("/")
+    root = base_path if base_path == "/" else base_path + "/"
     people, late = load_people(), load_late_starters()
 
     if DIST.exists():
@@ -142,8 +148,7 @@ def main() -> None:
         """path is the public path: "" for home, "died-at/49/" for a folder page."""
         out = DIST / path / "index.html" if not path.endswith(".html") else DIST / path
         out.parent.mkdir(parents=True, exist_ok=True)
-        # 404.html is served at any depth, so it alone needs root-relative links.
-        base = "/" if path == "404.html" else "../" * path.count("/")
+        base = root if path == "404.html" else "../" * path.count("/")
         out.write_text(env.get_template(template).render(
             base=base, home=base or "./", path=path, site_url=site_url, fields=FIELDS, page_ages=page_ages,
             total=len(people), **values), encoding="utf-8", newline="\n")
@@ -173,11 +178,6 @@ def main() -> None:
                                           f'schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
         robots += f"Sitemap: {site_url}/sitemap.xml\n"
     (DIST / "robots.txt").write_text(robots, encoding="utf-8")
-    # Cloudflare Pages reads _headers. Nothing on the site loads from anywhere else.
-    (DIST / "_headers").write_text(
-        "/*\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n"
-        "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n", encoding="utf-8")
     size = sum(f.stat().st_size for f in DIST.rglob("*") if f.is_file())
     print(f"Built {len(paths)} pages for {len(people):,} people into {DIST} ({size / 1e6:.1f} MB)"
           + ("" if site_url else "; no SITE_URL, so search engines are told not to index it"))

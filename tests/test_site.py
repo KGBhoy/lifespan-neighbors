@@ -116,6 +116,16 @@ class Site(unittest.TestCase):
         self.assertEqual(re.findall(r'id="tab-(\w+)"[^>]*aria-selected="true"', text), ["late"])
         self.assertEqual(re.findall(r'role="tabpanel" id="panel-(\w+)"[^>]* hidden>', text), ["younger", "older"])
 
+    def test_404_page_uses_the_base_path(self):
+        code = ("import build,sys;from pathlib import Path;build.DIST=Path(sys.argv[1])/'dist';"
+                "build.share_image=lambda *a:None;build.main()")
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "BASE_PATH": "/some-repo"}
+            subprocess.run([sys.executable, "-c", code, tmp], cwd=ROOT, env=env, check=True, capture_output=True)
+            links = Links((Path(tmp) / "dist" / "404.html").read_text(encoding="utf-8")).links
+        local = [link for link in links if not link.startswith("https:")]
+        self.assertTrue(local and all(link.startswith("/some-repo/") for link in local), local)
+
     def test_nothing_loads_from_other_sites(self):
         for page in self.pages:
             text = page.read_text(encoding="utf-8")
