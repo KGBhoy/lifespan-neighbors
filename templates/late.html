@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import starter %}
+{% block title %}Famous people who started late{% endblock %}
+{% block description %}{{ late|length }} people who began, or first broke through with, something they are known for between {{ late[0].a }} and {{ late[-1].a }}, from Julia Child to Grandma Moses.{% endblock %}
+{% block body %}
+<header class="band"><div class="wrap">
+  <h1>Famous people who started late</h1>
+  <p class="lede">{{ late|length }} people who began, or first broke through with, something they are known for between {{ late[0].a }} and {{ late[-1].a }}. Ages are approximate: the year it happened minus the year they were born.</p>
+  <ol class="grid">{% for s in late %}{{ starter(s) }}{% endfor %}</ol>
+  <p class="go"><a class="btn" href="{{ home }}">See who started later than you</a></p>
+</div></header>
+{% endblock %}

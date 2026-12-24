@@ -1,0 +1,6 @@
+{% macro person(p) %}
+<li class="pp"><span class="nm"><a href="{{ p.url }}">{{ p.n }}</a>{% if p.tag %}<span class="tag">{{ p.tag }}</span>{% endif %}</span><span class="ds">{% if p.d %}{{ p.d }} · {% endif %}<span class="yr">{{ p.b[:4] }}–{{ p.x[:4] }}</span></span><span class="ag"><strong>{% if p.e %}about {% endif %}{{ p.age }} yrs, {{ p.extra }} d</strong><span>{{ p.field }}</span></span></li>
+{% endmacro %}
+{% macro starter(s) %}
+<li class="pp"><span class="nm"><a href="{{ s.src }}">{{ s.n }}</a></span><span class="ds">{{ s.w }}, {{ s.y }}</span><span class="ag"><strong>about {{ s.a }}</strong></span></li>
+{% endmacro %}

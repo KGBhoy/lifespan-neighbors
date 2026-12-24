@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+{% if site_url and path != "404.html" %}
+<link rel="canonical" href="{{ site_url }}/{{ path }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lifespan neighbors">
+<meta property="og:title" content="{{ self.title()|trim }}">
+<meta property="og:description" content="{{ self.description()|trim }}">
+<meta property="og:url" content="{{ site_url }}/{{ path }}">
+<meta property="og:image" content="{{ site_url }}/share/{{ share }}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{% else %}
+<meta name="robots" content="noindex">
+{% endif %}
+<link rel="icon" href="{{ base }}assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ base }}assets/style.css">
+</head>
+<body>
+<nav class="band top"><div class="wrap">
+  <a class="brand" href="{{ home }}">Lifespan neighbors</a>
+  <span><a href="{{ base }}late-starters/">Late starters</a><a href="{{ base }}about/">About</a></span>
+</div></nav>
+<main>{% block body %}{% endblock %}</main>
+<footer class="band alt"><div class="wrap">
+  <p class="note">Data from <a href="https://www.wikidata.org/">Wikidata</a>, ranked by English Wikipedia page views. <a href="{{ base }}about/">How it works, and what it gets wrong</a>.</p>
+</div></footer>
+{% block script %}{% endblock %}
+</body>
+</html>

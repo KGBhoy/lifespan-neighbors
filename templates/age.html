@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import person, starter %}
+{% block title %}Famous people who died at {{ age }}{% endblock %}
+{% block description %}{{ names|join(", ") }} and other well-known people who died at age {{ age }}, with their exact ages, plus people who only got started at {{ age }} or later.{% endblock %}
+{% block body %}
+<header class="band"><div class="wrap">
+  <h1>Famous people who died at {{ age }}</h1>
+  <p class="lede">Of the {{ total|num }} most-read lives on English Wikipedia, {{ younger|num }} were shorter than {{ age }} years. The most read who died at {{ age }}: {{ names[:-1]|join(", ") }} and {{ names[-1] }}.</p>
+  <div class="hist small" role="img" aria-label="Chart of age at death of well-known people, with {{ age }} marked">{% for c in bins %}<i class="{{ 'me' if loop.index0 == mark else 'f' if loop.index0 > mark else '' }}" style="height:{{ '%.1f'|format(c / bins|max * 100) }}%"></i>{% endfor %}</div>
+  <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
+  <p class="go"><a class="btn" href="{{ home }}">Find your own lifespan neighbors</a></p>
+</div></header>
+<section class="band alt"><div class="wrap">
+  <h2>{% if count > people|length %}The {{ people|length }} most read of {{ count }} people{% else %}All {{ count }} people{% endif %}</h2>
+  <ol class="grid">{% for p in people %}{{ person(p) }}{% endfor %}</ol>
+  {% if hidden %}
+  <details><summary>Show {{ hidden|length }} more: violent deaths, suicides, and people known for atrocities or violent crime</summary>
+  <ol class="grid">{% for p in hidden %}{{ person(p) }}{% endfor %}</ol></details>
+  {% endif %}
+</div></section>
+{% if late %}
+<section class="band"><div class="wrap">
+  <h2>Got started at {{ age }} or later</h2>
+  <ol class="grid">{% for s in late %}{{ starter(s) }}{% endfor %}</ol>
+  <p class="go"><a href="{{ base }}late-starters/">All late starters</a></p>
+</div></section>
+{% endif %}
+<nav class="band alt" aria-label="Other ages"><div class="wrap pager">
+  {% if before %}<a class="btn ghost" href="{{ base }}died-at/{{ before }}/">Died at {{ before }}</a>{% endif %}
+  {% if after %}<a class="btn ghost" href="{{ base }}died-at/{{ after }}/">Died at {{ after }}</a>{% endif %}
+  <a href="{{ home }}#ages">All ages</a>
+</div></nav>
+{% endblock %}
