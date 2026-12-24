@@ -4,7 +4,7 @@ A candidate is a well-known person whose earliest dated notable work (Wikidata
 P800, dated by publication date P577 or inception P571) came at --min-age or
 older: a rough sign that they became known late. Output goes to
 data/late_starter_candidates.csv, most widely known first, skipping people
-already in site/late_starters.csv. Nothing is added to the real list
+already in data/late_starters.csv. Nothing is added to the real list
 automatically: Wikidata often lists only someone's most famous works, so a late
 "earliest notable work" can hide an earlier career.
 
@@ -37,7 +37,7 @@ PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX schema: <http://schema.org/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?item ?label ?desc ?sl (MIN(YEAR(?birth)) AS ?by) (MIN(YEAR(?wd)) AS ?wy)
+SELECT ?item ?label ?mul ?desc ?sl (MIN(YEAR(?birth)) AS ?by) (MIN(YEAR(?wd)) AS ?wy)
        (SAMPLE(?wlabel) AS ?work) WHERE {{
   ?item wdt:P31 wd:Q5 ; wdt:P569 ?birth ; wikibase:sitelinks ?sl ; wdt:P800 ?w .
   FILTER(?sl >= {args.min_sitelinks})
@@ -45,11 +45,13 @@ SELECT ?item ?label ?desc ?sl (MIN(YEAR(?birth)) AS ?by) (MIN(YEAR(?wd)) AS ?wy)
   # memoirs and decrees written in office, which says nothing about starting late.
   FILTER NOT EXISTS {{ ?item wdt:P106/wdt:P279* ?skip . VALUES ?skip {{ wd:Q82955 wd:Q116 wd:Q250867 }} }}
   {{ ?w wdt:P577 ?wd }} UNION {{ ?w wdt:P571 ?wd }}
-  ?item rdfs:label ?label . FILTER(LANG(?label) = "en")
+  # Many names are now stored only as an all-languages ("mul") label.
+  OPTIONAL {{ ?item rdfs:label ?label . FILTER(LANG(?label) = "en") }}
+  OPTIONAL {{ ?item rdfs:label ?mul . FILTER(LANG(?mul) = "mul") }}
   OPTIONAL {{ ?item schema:description ?desc . FILTER(LANG(?desc) = "en") }}
   OPTIONAL {{ ?w rdfs:label ?wlabel . FILTER(LANG(?wlabel) = "en") }}
 }}
-GROUP BY ?item ?label ?desc ?sl"""
+GROUP BY ?item ?label ?mul ?desc ?sl"""
     url = QLEVER + "?" + urllib.parse.urlencode({"query": query})
     request = urllib.request.Request(url, headers={
         "Accept": "application/sparql-results+json", "User-Agent": USER_AGENT})
@@ -63,7 +65,7 @@ GROUP BY ?item ?label ?desc ?sl"""
                 raise
             time.sleep(int(exc.headers.get("Retry-After") or 0) or 30 * (attempt + 1))
 
-    with (ROOT / "site" / "late_starters.csv").open(encoding="utf-8", newline="") as f:
+    with (ROOT / "data" / "late_starters.csv").open(encoding="utf-8", newline="") as f:
         known = {r.get("wikidata") for r in csv.DictReader(f)} - {"", None}
 
     out = []
@@ -73,9 +75,10 @@ GROUP BY ?item ?label ?desc ?sl"""
             continue
         by, wy = int(b["by"]["value"]), int(b["wy"]["value"])
         age = wy - by
-        if q in known or not (args.min_age <= age <= 105):
+        name = (b.get("label") or b.get("mul") or {}).get("value")
+        if not name or q in known or not (args.min_age <= age <= 105):
             continue
-        out.append({"name": b["label"]["value"], "description": b.get("desc", {}).get("value", ""),
+        out.append({"name": name, "description": b.get("desc", {}).get("value", ""),
                     "birth_year": by, "earliest_notable_work_year": wy, "approx_age": age,
                     "example_work": b.get("work", {}).get("value", ""), "sitelinks": int(b["sl"]["value"]),
                     "wikidata": q})

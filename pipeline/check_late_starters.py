@@ -1,4 +1,4 @@
-"""Check site/late_starters.csv against Wikipedia and Wikidata, and fill in sources.
+"""Check data/late_starters.csv against Wikipedia and Wikidata, and fill in sources.
 
 For each row:
 - find the person's English Wikipedia article (following redirects) and Wikidata id
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-CSV_PATH = Path(__file__).resolve().parent.parent / "site" / "late_starters.csv"
+CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "late_starters.csv"
 USER_AGENT = "lifespan-neighbors-pipeline/0.2 (open-source data script)"
 COLUMNS = ["name", "birth_year", "event_year", "what", "field", "source_url", "wikidata", "check"]
 

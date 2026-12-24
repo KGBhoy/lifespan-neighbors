@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}About Lifespan neighbors{% endblock %}
+{% block description %}Where the data comes from, how people are chosen, what the site gets wrong, and what happens to your birth date.{% endblock %}
+{% block body %}
+<article class="band"><div class="wrap prose">
+  <h1>About</h1>
+  <h2>Your birth date stays with you</h2>
+  <p>Everything is calculated in your browser. Your birth date is saved only there, so the page remembers it, and is never sent anywhere. The site sets no cookies and loads nothing from other companies. To show your neighbors, the page downloads small data files for ages near yours, so the web host can see roughly which ages you looked at, but not your birth date.</p>
+  <h2>Who is included</h2>
+  <p>People in <a href="https://www.wikidata.org/">Wikidata</a> who were born in 1800 or later, have died, and have Wikipedia articles in English and in at least 20 languages overall. That is {{ total|num }} people. Lists put those with the most English Wikipedia page views in a recent month first, which favors whoever English-speaking readers have been looking up. That is not the same as importance.</p>
+  <p>People whose birth or death dates are known only roughly are left out, because an exact age would be false. That removes some very well-known people, such as Harriet Tubman. Where a date is uncertain by up to three days, the age says "about". Deaths in the last 90 days are left out too.</p>
+  <h2>What is hidden at first</h2>
+  <p>Suicides, homicides, executions, deaths in battle, and people known mainly for atrocities or violent crime are hidden until you ask to see them. The labels come from Wikidata, which is incomplete, so some will be missed.</p>
+  <h2>Late starters</h2>
+  <p>A hand-picked list. Each person links to their Wikipedia article. Ages are approximate, and many had done other notable work before.</p>
+  <h2>Found a mistake?</h2>
+  <p>Dates and descriptions come straight from Wikidata, where anyone can correct them. Fixes appear here after the next monthly update.</p>
+</div></article>
+{% endblock %}

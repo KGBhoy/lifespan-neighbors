@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Lifespan neighbors: whose lives ended at your age?{% endblock %}
+{% block description %}Enter your birth date to see the famous people who died a little younger than you are now, those who lived a little longer, and who only got started at your age or later.{% endblock %}
+{% block body %}
+<header class="band"><div class="wrap">
+  <h1>Who are your lifespan neighbors?</h1>
+  <p class="lede">See where your age sits among {{ total|num }} well-known lives, whose ended closest to the age you are now, and who only got started later than this.</p>
+  <form id="f">
+    <label for="birth">Your birth date<input type="date" id="birth" value="1977-03-14" min="1900-01-01" required></label>
+    <label for="horizon">How long do you expect to live?<input type="number" id="horizon" value="90" min="1" max="120" step="1"></label>
+    <label for="field">Field<select id="field"><option value="">All fields</option>{% for key, name in fields.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
+    <p class="note" id="sample">Example date shown. Enter yours; it never leaves your browser.</p>
+  </form>
+  <noscript><p class="empty">The calculator needs JavaScript. You can still browse by age below.</p></noscript>
+  <div class="stats" id="stats"></div>
+  <div class="hist" id="hist" role="img" aria-label="Chart of age at death of well-known people, with your age marked"></div>
+  <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
+  <p class="cap" id="histcap" aria-live="polite">Loading…</p>
+</div></header>
+<section class="band alt"><div class="wrap">
+  <h2 id="nbTitle">Your lifespan neighbors</h2>
+  <div class="tabs" role="tablist" aria-labelledby="nbTitle">
+    <button type="button" role="tab" id="tab-late" aria-controls="panel-late" aria-selected="true">Got going later</button>
+    <button type="button" role="tab" id="tab-younger" aria-controls="panel-younger" aria-selected="false" tabindex="-1">Died younger</button>
+    <button type="button" role="tab" id="tab-older" aria-controls="panel-older" aria-selected="false" tabindex="-1">Lived longer</button>
+  </div>
+  <label class="chk" for="sens" id="sensrow" hidden><input type="checkbox" id="sens"> Include violent deaths, suicides, and people known for atrocities or violent crime</label>
+  <div role="tabpanel" id="panel-late" aria-labelledby="tab-late">
+    <p class="lede"><strong id="lbTitle"></strong> Blue is the life you've already had; gold is how much further they were when they began, or first broke through with, something they are known for.</p>
+    <div class="bl" id="bloom"></div>
+  </div>
+  <div role="tabpanel" id="panel-younger" aria-labelledby="tab-younger" hidden>
+    <p class="lede">Of the people whose lives ended just short of the age you are today, the most read on English Wikipedia.</p>
+    <ol class="grid" id="younger"></ol>
+  </div>
+  <div role="tabpanel" id="panel-older" aria-labelledby="tab-older" hidden>
+    <p class="lede">Of the people who lived just past the age you are today, the most read on English Wikipedia.</p>
+    <ol class="grid" id="older"></ol>
+  </div>
+  <p class="go"><a class="btn" id="agelink" href="#ages">See everyone who died at this age</a> <button class="btn ghost" id="share" type="button" hidden>Copy link to this age</button> <span class="note" id="shared" role="status"></span></p>
+</div></section>
+<section class="band" id="ages"><div class="wrap">
+  <h2>Browse by age</h2>
+  <p class="lede">Famous people who died at each age.</p>
+  <p class="ages">{% for a in page_ages %}<a href="{{ base }}died-at/{{ a }}/">{{ a }}</a>{% endfor %}</p>
+</div></section>
+{% endblock %}
+{% block script %}<script src="{{ base }}assets/app.js"></script>{% endblock %}
