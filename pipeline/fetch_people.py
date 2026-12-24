@@ -8,8 +8,8 @@
 4. English Wikipedia page views for one month, the fame ranking, from
    Wikimedia's monthly dump file (streamed, never saved). The counts are cached
    in pipeline/.cache/, so the download happens once per month.
-5. The --top people by page views are kept, minus anyone Wikipedia lists as
-   living: Wikidata sometimes has a wrong or malicious death date.
+5. Everyone is kept (or the --top people by page views), minus anyone Wikipedia
+   lists as living: Wikidata sometimes has a wrong or malicious death date.
 6. They are written out, sorted by lifespan.
 
     python pipeline/fetch_people.py
@@ -252,24 +252,35 @@ def fetch_living(titles: list[str]) -> set[str]:
 
     Raises if Wikipedia can't be asked, so an unchecked list is never written.
     """
-    living = set()
-    for i in range(0, len(titles), 50):
+    path = CACHE / f"living-{date.today().isoformat()}.json"  # progress, so a rerun continues
+    known: dict[str, bool] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    todo = [t for t in titles if t not in known]
+    CACHE.mkdir(exist_ok=True)
+    for i in range(0, len(todo), 50):
+        batch = todo[i:i + 50]
         body = urllib.parse.urlencode({
             "action": "query", "format": "json", "formatversion": "2", "prop": "categories",
-            "clcategories": "Category:Living people", "cllimit": "max", "titles": "|".join(titles[i:i + 50])}).encode()
+            "clcategories": "Category:Living people", "cllimit": "max", "titles": "|".join(batch)}).encode()
         request = urllib.request.Request("https://en.wikipedia.org/w/api.php", data=body, headers={"User-Agent": USER_AGENT})
-        for attempt in range(6):
+        failures, give_up = 0, time.time() + 20 * 60
+        while True:
             try:
                 with urllib.request.urlopen(request, timeout=30) as response:
                     pages = json.load(response)["query"]["pages"]
                 break
             except (OSError, ValueError, KeyError) as exc:
-                if attempt == 5:
+                limited = getattr(exc, "code", None) == 429
+                failures += not limited
+                if failures >= 5 or time.time() > give_up:
                     raise
-                time.sleep(retry_wait(exc, 10 * 2 ** attempt))
-        living |= {page["title"] for page in pages if page.get("categories")}
-        time.sleep(1)
-    return living
+                time.sleep(retry_wait(exc, 30) + 2 if limited else 10 * failures)
+        living = {page["title"] for page in pages if page.get("categories")}
+        known |= {t: t in living for t in batch}
+        path.write_text(json.dumps(known), encoding="utf-8")
+        if i // 50 % 20 == 0:
+            print(f"  living check: {len(known):,} of {len(titles):,}", flush=True)
+        time.sleep(1.5)
+    return {t for t in titles if known[t]}
 
 
 def last_full_month(today: date) -> str:
@@ -328,7 +339,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--min-sitelinks", type=int, default=20)
     parser.add_argument("--min-birth-year", type=int, default=1800)
-    parser.add_argument("--top", type=int, default=6000, help="keep this many people, by page views")
+    parser.add_argument("--top", type=int, help="keep only this many people, by page views (default: everyone)")
     parser.add_argument("--month", default=last_full_month(date.today()),
                         help="page-view month, YYYY-MM (default: last full month)")
     parser.add_argument("--out", type=Path, default=ROOT / "data" / "people.json")
@@ -356,10 +367,17 @@ def main() -> None:
         else:
             missing += 1
 
-    # A few spares, so the list is still full after the living are removed.
-    kept = sorted(people.values(), key=lambda p: p["p"], reverse=True)[:args.top + 200]
+    # With --top, take a few spares so the list is still full once the living are removed.
+    kept = sorted(people.values(), key=lambda p: p["p"], reverse=True)[:args.top and args.top + 200]
     oldest_alive = f"{date.today().year - 115}"
-    living = fetch_living([p["w"] for p in kept if p["b"] >= oldest_alive])
+    # Everyone in the current list passed this check before; ask again only about
+    # people who are new or whose dates changed. A full check takes hours.
+    passed = set()
+    if args.out.exists():
+        passed = {(p["q"], p["b"], p["x"]) for p in json.loads(args.out.read_text(encoding="utf-8"))}
+    ask = [p["w"] for p in kept if p["b"] >= oldest_alive and (p["q"], p["b"], p["x"]) not in passed]
+    print(f"Asking Wikipedia about {len(ask)} new or changed people", flush=True)
+    living = fetch_living(ask)
     print(f"Listed as living on Wikipedia, left out: {len(living)}", sorted(living)[:40], flush=True)
     kept = [p for p in kept if p["w"] not in living][:args.top]
     kept.sort(key=lambda p: p["_days"])

@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 FIRST_PAGE_AGE = 18    # no pages about people who died as children
 MIN_PEOPLE = 5         # an age needs this many people to get a page
-SHOWN = 60             # most-read people listed on an age page
+SHOWN = 60             # most-read people shown as cards on an age page; the rest are a plain list
 LAST_BIN = 100         # the chart groups 100 and older
 FIELDS = {"writing": "Writing", "music": "Music", "film & TV": "Film & TV",
           "art": "Art & architecture", "science": "Science & philosophy", "sport": "Sport",
@@ -50,6 +50,7 @@ def load_people() -> list[dict]:
         p["age"], p["extra"] = age_parts(born, died)
         p["days"] = (died - born).days
         p["d"] = re.sub(r"\s*\((?:born )?\d{3,4}\s*-\s*\d{3,4}\)?…?\s*$", "", p["d"])
+        p["d"] = re.sub(r"[\s,;]*\([^)]*…$", "…", p["d"])  # a cut-off "(19…"
         p["url"] = "https://en.wikipedia.org/wiki/" + quote(p["w"].replace(" ", "_"))
         p["hidden"] = bool(p["v"] or p["k"])
         p["tag"] = p["v"] or ("notorious" if p["k"] else "")
@@ -71,7 +72,7 @@ def load_late_starters() -> list[dict]:
 
 def share_image(path: Path, title: str, line: str, bins: list[int], mark: int | None) -> None:
     """A 1200x630 card: title, one line of names, and the lifespan chart."""
-    image = Image.new("RGB", (1200, 630), "#ffffff")
+    image = Image.new("RGB", (1200, 630), "#101a33")
     draw = ImageDraw.Draw(image)
     bold = str(ROOT / "assets" / "fonts" / "DejaVuSans-Bold.ttf")
     regular = str(ROOT / "assets" / "fonts" / "DejaVuSans.ttf")
@@ -81,16 +82,16 @@ def share_image(path: Path, title: str, line: str, bins: list[int], mark: int | 
             size -= 2
         return ImageFont.truetype(font, size)
 
-    draw.text((60, 48), "Lifespan neighbors", "#526566", ImageFont.truetype(regular, 26))
-    draw.text((60, 92), title, "#173536", fit(title, bold, 62))
-    draw.text((60, 184), line, "#526566", fit(line, regular, 30))
+    draw.text((60, 48), "Lifespan neighbors", "#a5afcd", ImageFont.truetype(regular, 26))
+    draw.text((60, 92), title, "#eef1fb", fit(title, bold, 62))
+    draw.text((60, 184), line, "#a5afcd", fit(line, regular, 30))
     base, height, step, top = 590, 320, 1080 / len(bins), max(bins)
     for i, count in enumerate(bins):
         if count:
-            color = "#168c89" if mark is None or i > mark else "#e49b56" if i == mark else "#cbd9df"
+            color = "#f2c14e" if mark is None or i > mark else "#ff7d6b" if i == mark else "#5869a5"
             x = 60 + i * step
             draw.rectangle((x, base - max(2, count / top * height), x + step - 2, base), color)
-    draw.line((60, base + 1, 1140, base + 1), "#173536", 2)
+    draw.line((60, base + 1, 1140, base + 1), "#eef1fb", 2)
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, optimize=True)
 
@@ -122,9 +123,14 @@ def main() -> None:
         path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     write_json(DIST / "data" / "site.json", {"counts": counts, "pages": page_ages, "late": late})
-    keep = ("n", "d", "b", "x", "f", "p", "e", "days", "age", "extra", "url", "tag")
+    keep = ("n", "d", "b", "x", "f", "p", "days", "extra")
+
+    def compact(p: dict) -> dict:
+        """What the browser needs. Left out when empty; "w" only when it isn't the name."""
+        return {k: p[k] for k in keep} | {k: p[k] for k in ("e", "tag") if p[k]} | ({"w": p["w"]} if p["w"] != p["n"] else {})
+
     for a in range(max(by_age) + 1):
-        write_json(DIST / "data" / "age" / f"{a}.json", [{k: p[k] for k in keep} for p in by_age.get(a, [])])
+        write_json(DIST / "data" / "age" / f"{a}.json", [compact(p) for p in by_age.get(a, [])])
 
     bins = counts["all"][:LAST_BIN] + [sum(counts["all"][LAST_BIN:])]
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True, undefined=StrictUndefined,
@@ -151,8 +157,8 @@ def main() -> None:
         shown = visible[a]
         names = [p["n"] for p in shown[:3]]
         share_image(DIST / "share" / f"{a}.png", f"Famous people who died at {a}", ", ".join(names), bins, min(a, LAST_BIN))
-        render("age.html", f"died-at/{a}/", share=str(a), age=a, people=shown[:SHOWN], count=len(shown),
-               hidden=sorted((p for p in by_age[a] if p["hidden"]), key=lambda p: -p["p"])[:SHOWN], names=names,
+        render("age.html", f"died-at/{a}/", share=str(a), age=a, people=shown[:SHOWN], rest=shown[SHOWN:], count=len(shown),
+               hidden=sorted((p for p in by_age[a] if p["hidden"]), key=lambda p: -p["p"]), names=names,
                bins=bins, mark=min(a, LAST_BIN), younger=sum(counts["all"][:a]),
                late=[s for s in late if s["a"] >= a][:4],
                before=page_ages[i - 1] if i else None, after=page_ages[i + 1] if i + 1 < len(page_ages) else None)

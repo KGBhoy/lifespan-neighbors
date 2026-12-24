@@ -5,17 +5,21 @@
 {% block body %}
 <header class="band"><div class="wrap">
   <h1>Famous people who died at {{ age }}</h1>
-  <p class="lede">Of the {{ total|num }} most-read lives on English Wikipedia, {{ younger|num }} were shorter than {{ age }} years. The most read who died at {{ age }}: {{ names[:-1]|join(", ") }} and {{ names[-1] }}.</p>
+  <p class="lede">Of the {{ total|num }} well-known lives on our list, {{ younger|num }} were shorter than {{ age }} years. The most read who died at {{ age }}: {{ names[:-1]|join(", ") }} and {{ names[-1] }}.</p>
   <div class="hist small" role="img" aria-label="Chart of age at death of well-known people, with {{ age }} marked">{% for c in bins %}<i class="{{ 'me' if loop.index0 == mark else 'f' if loop.index0 > mark else '' }}" style="height:{{ '%.1f'|format(c / bins|max * 100) }}%"></i>{% endfor %}</div>
   <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
   <p class="go"><a class="btn" href="{{ home }}">Find your own lifespan neighbors</a></p>
 </div></header>
 <section class="band alt"><div class="wrap">
-  <h2>{% if count > people|length %}The {{ people|length }} most read of {{ count }} people{% else %}All {{ count }} people{% endif %}</h2>
+  <h2>{% if count > people|length %}{{ count }} people, most read first{% else %}All {{ count }} people{% endif %}</h2>
   <ol class="grid">{% for p in people %}{{ person(p) }}{% endfor %}</ol>
+  {% if rest %}
+  <details><summary>Show the other {{ rest|length }}</summary>
+  <ul class="plain">{% for p in rest %}<li><a href="{{ p.url }}">{{ p.n }}</a> <span>{% if p.d %}{{ p.d }} · {% endif %}<span class="yr">{{ p.b[:4] }}–{{ p.x[:4] }}</span></span></li>{% endfor %}</ul></details>
+  {% endif %}
   {% if hidden %}
-  <details><summary>Show {{ hidden|length }} more: violent deaths, suicides, and people known for atrocities or violent crime</summary>
-  <ol class="grid">{% for p in hidden %}{{ person(p) }}{% endfor %}</ol></details>
+  <details><summary>Show {{ hidden|length }} hidden: violent deaths, suicides, and people known for atrocities or violent crime</summary>
+  <ul class="plain">{% for p in hidden %}<li><a href="{{ p.url }}">{{ p.n }}</a> <span class="tag">{{ p.tag }}</span> <span>{% if p.d %}{{ p.d }} · {% endif %}<span class="yr">{{ p.b[:4] }}–{{ p.x[:4] }}</span></span></li>{% endfor %}</ul></details>
   {% endif %}
 </div></section>
 {% if late %}

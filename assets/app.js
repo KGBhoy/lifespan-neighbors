@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const fmt = n => n.toLocaleString("en-US");
 const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
-const PER_SIDE = 40;      // nearest people considered on each side...
+const PER_SIDE = 180;     // nearest people considered on each side...
 const SHOWN = 6;          // ...of whom the most read are shown
 const LATE_SHOWN = 8;     // late starters, spread across the ages ahead
 const MAX_REACH = 12;     // never look further than this many years away
@@ -23,7 +23,8 @@ const store = {
 const getJSON = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error(url)));
 const files = new Map();
 const peopleAt = age => {
-  if (!files.has(age)) files.set(age, getJSON(`data/age/${age}.json`).catch(e => {files.delete(age); throw e}));
+  if (!files.has(age)) files.set(age, getJSON(`data/age/${age}.json`).then(ps => ps.map(p => ({
+    ...p, age, url: "https://en.wikipedia.org/wiki/" + encodeURIComponent((p.w || p.n).replace(/ /g, "_"))}))).catch(e => {files.delete(age); throw e}));
   return files.get(age);
 };
 
@@ -94,7 +95,7 @@ async function renderPeople(run, age, lived, field, fieldName) {
   const total = counts.reduce((a, c) => a + c, 0);
   const outlived = counts.slice(0, age.y).reduce((a, c) => a + c, 0)
     + (age.y <= last ? own.filter(p => (!field || p.f === field) && p.days < lived).length : 0);
-  $("histcap").innerHTML = `Age at death of the ${fmt(total)} most-read people${field ? " in " + esc(fieldName) : ""} on our list. You have already outlived <strong>${fmt(outlived)}</strong> of them (${Math.round(outlived / total * 100)}%).`;
+  $("histcap").innerHTML = `Age at death of the ${fmt(total)} well-known people${field ? " in " + esc(fieldName) : ""} on our list. You have already outlived <strong>${fmt(outlived)}</strong> of them (${Math.round(outlived / total * 100)}%).`;
   const byGap = (a, b) => Math.abs(a.days - lived) - Math.abs(b.days - lived);
   const pick = side => near.filter(p => ok(p) && (side < 0 ? p.days < lived : p.days >= lived))
     .sort(byGap).slice(0, PER_SIDE).sort((a, b) => b.p - a.p).slice(0, SHOWN).sort(byGap);

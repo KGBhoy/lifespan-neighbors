@@ -44,7 +44,7 @@ class Data(unittest.TestCase):
         cls.people = build.load_people()
 
     def test_people(self):
-        self.assertGreaterEqual(len(self.people), 5500)
+        self.assertGreaterEqual(len(self.people), 20000)
         self.assertEqual(len({p["q"] for p in self.people}), len(self.people), "duplicate people")
         for p in self.people:
             self.assertTrue(p["n"] and p["w"] and p["age"] >= 0 and p["b"] >= "1800", p["q"])
@@ -109,7 +109,7 @@ class Site(unittest.TestCase):
         for age, count in enumerate(self.site["counts"]["all"]):
             rows = json.loads((self.dist / "data" / "age" / f"{age}.json").read_text(encoding="utf-8"))
             self.assertEqual(len(rows), count, age)
-            self.assertTrue(all(r["age"] == age for r in rows))
+            self.assertTrue(all(age * 365.25 - 2 < r["days"] < (age + 1) * 365.25 + 2 for r in rows), age)
 
     def test_home_opens_on_late_starters(self):
         text = (self.dist / "index.html").read_text(encoding="utf-8")

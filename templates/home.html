@@ -7,19 +7,15 @@
   <p class="lede">See where your age sits among {{ total|num }} well-known lives, whose ended closest to the age you are now, and who only got started later than this.</p>
   <form id="f">
     <label for="birth">Your birth date<input type="date" id="birth" value="1977-03-14" min="1900-01-01" required></label>
-    <label for="horizon">Planning horizon (age)<input type="number" id="horizon" value="90" min="1" max="120" step="1"></label>
+    <label for="horizon">How long do you expect to live?<input type="number" id="horizon" value="90" min="1" max="120" step="1"></label>
     <label for="field">Field<select id="field"><option value="">All fields</option>{% for key, name in fields.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
     <p class="note" id="sample">Example date shown. Enter yours; it never leaves your browser.</p>
   </form>
   <noscript><p class="empty">The calculator needs JavaScript. You can still browse by age below.</p></noscript>
-  <div class="hero">
-    <div>
-      <div class="hist" id="hist" role="img" aria-label="Chart of age at death of well-known people, with your age marked"></div>
-      <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
-      <p class="cap" id="histcap" aria-live="polite">Loading…</p>
-    </div>
-    <div class="stats" id="stats"></div>
-  </div>
+  <div class="stats" id="stats"></div>
+  <div class="hist" id="hist" role="img" aria-label="Chart of age at death of well-known people, with your age marked"></div>
+  <div class="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
+  <p class="cap" id="histcap" aria-live="polite">Loading…</p>
 </div></header>
 <section class="band alt"><div class="wrap">
   <h2 id="nbTitle">Your lifespan neighbors</h2>
@@ -30,7 +26,7 @@
   </div>
   <label class="chk" for="sens" id="sensrow" hidden><input type="checkbox" id="sens"> Include violent deaths, suicides, and people known for atrocities or violent crime</label>
   <div role="tabpanel" id="panel-late" aria-labelledby="tab-late">
-    <p class="lede"><strong id="lbTitle"></strong> Gray is the life you've already had; teal is how much further they were when they began, or first broke through with, something they are known for.</p>
+    <p class="lede"><strong id="lbTitle"></strong> Blue is the life you've already had; gold is how much further they were when they began, or first broke through with, something they are known for.</p>
     <div class="bl" id="bloom"></div>
   </div>
   <div role="tabpanel" id="panel-younger" aria-labelledby="tab-younger" hidden>
